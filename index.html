@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Однолинейные схемы — конструктор</title>
+<style>
+:root{--ink:#17212b;--muted:#667383;--line:#cbd4df;--paper:#fff;--bg:#f4f6f8;--blue:#1749cf;--accent:#176b57}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",Arial,sans-serif}
+header{height:66px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 28px;gap:14px}
+.brand{font-size:15px;letter-spacing:.08em;font-weight:700;color:#244239}.brand-mark{width:28px;height:28px;border:2px solid var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-weight:700}
+main{max-width:1440px;margin:26px auto;padding:0 24px}.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:20px}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700}.intro h1{font-size:27px;margin:4px 0 0}.intro p{color:var(--muted);margin:0;max-width:490px}
+.workspace{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start}.panel,.drawing{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 14px #2531430a}.panel{padding:18px}.panel h2,.drawing h2{font-size:16px;margin:0 0 16px}.field{margin-bottom:16px}.field label{display:block;font-weight:650;font-size:13px;margin:0 0 6px}.field select,.field input{width:100%;height:40px;border:1px solid #bac5d1;border-radius:7px;background:white;padding:0 10px;color:var(--ink);font:inherit}.field small{display:block;color:var(--muted);margin-top:5px;font-size:12px}.summary{background:#f5f8f7;border:1px solid #d6e5df;border-radius:8px;padding:12px;color:#294a40;font-size:13px}.drawing{overflow:hidden}.draw-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--line)}.draw-head h2{margin:0}.tag{font-size:12px;border-radius:20px;background:#edf5f2;color:#245a4b;padding:5px 10px}.canvas{padding:18px;min-height:580px;display:grid;place-items:center;overflow:auto;background-color:#fafbfc;background-image:linear-gradient(#e9edf1 1px,transparent 1px),linear-gradient(90deg,#e9edf1 1px,transparent 1px);background-size:20px 20px}.sheet{width:min(100%,1000px);min-height:530px;background:#fff;border:1px solid #d5dce3;box-shadow:0 4px 16px #1c28350f;display:grid;place-items:center;padding:14px}.sheet svg{width:100%;height:auto;max-height:680px}.foot{padding:11px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.hidden{display:none!important}
+@media(max-width:850px){main{padding:0 12px}.workspace{grid-template-columns:1fr}.intro{display:block}.intro p{margin-top:8px}.canvas{min-height:430px}.sheet{min-width:620px}.drawing{overflow:auto}}
+</style>
+</head>
+<body>
+<header><div class="brand-mark">∿</div><div class="brand">ОДНОЛИНЕЙНЫЕ СХЕМЫ</div></header>
+<main>
+<section class="intro"><div><div class="eyebrow">Рабочая область</div><h1>Конструктор схем</h1></div><p>Выберите установку и её состав. Предпросмотр обновляется по параметрам.</p></section>
+<div class="workspace">
+<aside class="panel">
+<h2>Параметры схемы</h2>
+<div class="field"><label for="equipment">Тип установки</label><select id="equipment"><option value="tp">ТП-10(6)/0,4 кВ</option><option value="rp04">РП-0,4 кВ</option><option value="rp10">РП-10 кВ</option><option value="nku">НКУ-ЩУ</option></select></div>
+<div class="field" id="sectionsField"><label for="sections">Секций шин</label><select id="sections"><option value="1">1 секция</option><option value="2" selected>2 секции</option></select><small>Для двух секций добавляется вторая часть и секционная связь.</small></div>
+<div class="field hidden" id="nkuField"><label for="rating">Номинал щита</label><select id="rating"><option>25</option><option>80</option><option>100</option><option>160</option><option>200</option><option>250</option><option>320</option><option>400</option></select><small>Для 25 и 80 А используется вариант НКУ-ЩУ 3–4.</small></div>
+<div class="field" id="feedersField"><label for="feeders">Отходящие линии на секцию</label><input id="feeders" type="number" min="1" max="16" value="4"><small id="feedersHelp">Количество можно будет настроить отдельно для каждой секции.</small></div>
+<div class="summary" id="summary"></div>
+</aside>
+<section class="drawing">
+<div class="draw-head"><h2 id="previewTitle">Предпросмотр схемы</h2><span class="tag">Черновой шаблон</span></div>
+<div class="canvas"><div class="sheet"><svg id="scheme" role="img" aria-label="Предпросмотр однолинейной схемы" viewBox="0 0 900 540"></svg></div></div>
+<div class="foot">Состав элементов и параметры аппаратов будут редактируемыми. Экспорт PNG, PDF и DXF подключим отдельным этапом.</div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const equipment=$("equipment"),sections=$("sections"),rating=$("rating"),feeders=$("feeders"),svg=$("scheme");
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs={},value=""){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(value)n.textContent=value;svg.appendChild(n);return n}
+function line(x1,y1,x2,y2,dash=""){el("line",{x1,y1,x2,y2,stroke:"#171717","stroke-width":1.5,...(dash?{"stroke-dasharray":dash}:{})})}
+function text(x,y,value,size=14,color="#171717",italic=false,anchor="middle"){el("text",{x,y,"font-size":size,fill:color,"text-anchor":anchor,"font-family":"Arial, sans-serif",...(italic?{"font-style":"italic"}:{})},value)}
+function dot(x,y){el("circle",{cx:x,cy:y,r:4.2,fill:"#111"})}
+function arrow(x,y,down=true){const d=down?"M "+(x-8)+" "+(y-16)+" L "+x+" "+y+" L "+(x+8)+" "+(y-16)+" M "+x+" "+(y-16)+" L "+x+" "+(y-42):"M "+(x-8)+" "+(y+16)+" L "+x+" "+y+" L "+(x+8)+" "+(y+16)+" M "+x+" "+(y+16)+" L "+x+" "+(y+42);el("path",{d,fill:"none",stroke:"#111","stroke-width":1.4})}
+function breaker(x,y,label,amp){line(x,y-26,x,y+8);el("path",{d:"M"+(x-12)+" "+(y-3)+" l24 0 M"+x+" "+(y-3)+" l0 28 M"+(x-18)+" "+(y+27)+" l11 17 l-8 5 l-11-17 z",fill:"none",stroke:"#111","stroke-width":1.3});text(x-26,y-10,label,15,"#111",true,"end");line(x-64,y-15,x-27,y-15);text(x-26,y+12,amp+" A",16,"#1749cf",true,"end")}
+function meter(x,y,w=90,h=105,label="Wh"){el("rect",{x,y,width:w,height:h,fill:"none",stroke:"#222","stroke-width":1.4});line(x,y+18,x+w,y+18);text(x+w/2,y+h/2+6,label,22,"#111",true)}
+function ct(x,y,label){el("ellipse",{cx:x,cy:y,rx:13,ry:20,fill:"none",stroke:"#111","stroke-width":1.5});line(x+13,y,x+42,y);text(x+50,y-4,label,14,"#111",true,"start")}
+function frame(title,x=35,y=35,w=830,h=470,dash=""){el("rect",{x,y,width:w,height:h,fill:"none",stroke:"#222","stroke-width":1.3,...(dash?{"stroke-dasharray":dash}:{})});text(x+w-16,y+34,title,24,"#111",true,"end")}
+function renderNku(){svg.setAttribute("viewBox","0 0 500 620");const a=Number(rating.value),withCt=a>=100;frame(a<=80?"НКУ-ЩУ 3–4":"НКУ-ЩУ-ТТ "+(a===160?150:a===320?300:a),35,35,430,550);const x=190;arrow(x,55,false);line(x,55,x,185);breaker(x,145,"QF1",a);line(x,185,x,260);
+if(withCt){dot(x,260);ct(x,285,"ТТ1–ТТ3 "+(a===160?150:a===320?300:a)+"/5");line(x,285,x,360);dot(x,360);meter(292,245,88,108);el("rect",{x:292,y:365,width:88,height:36,fill:"none",stroke:"#222","stroke-width":1.2});text(336,392,"ИКК",21,"#111",true);line(x+13,285,250,285);line(250,285,250,411);line(250,411,292,411);line(x+13,330,268,330);line(268,330,268,384);line(268,384,292,384)}else{meter(292,245,88,125)}
+line(x,360,x,458);breaker(x,430,"QF2",a);line(x,458,x,550);arrow(x,592,true)}
+function renderRp04(){svg.setAttribute("viewBox","0 0 900 520");const count=Math.max(1,Math.min(16,Number(feeders.value)||4)),sec=Number(sections.value);frame("РП-0,4 кВ",30,28,840,455,"8 6");const buses=sec===1?[235]:[190,340];buses.forEach((y,i)=>{line(80,y,820,y);text(92,y-10,(i+1)+" с.ш.",13,"#111",true,"start");line(135,y-58,135,y);breaker(135,y-45,"Ввод",400)});if(sec===2){line(450,190,450,340);breaker(450,265,"СВ",400);dot(450,190);dot(450,340)}
+const spacing=sec===1?Math.min(130,650/(count+1)):Math.min(90,650/(count+1));buses.forEach((y,si)=>{for(let i=0;i<count;i++){const x=230+i*spacing;line(x,y,x,y+46);dot(x,y);breaker(x,y+72,"QF"+(i+1),[400,250,160,100][i%4]);line(x,y+80,x,y+120);ct(x,y+132,"ТТ "+[400,300,150,100][i%4]+"/5");meter(x+34,y+112,55,62);arrow(x,y+220,true)}})}
+function renderRp10(){svg.setAttribute("viewBox","0 0 900 500");const sec=Number(sections.value);frame("РП-10 кВ",30,28,840,430,"8 6");const groups=sec===1?[80]:[60,470];groups.forEach((x0,s)=>{text(x0+170,85,(s+1)+" с.ш.",14,"#111",true);line(x0+20,120,x0+330,120);const names=["Кабельный ввод","Т-1","Отходящая линия","Отходящая линия"];for(let i=0;i<4;i++){const x=x0+45+i*92;line(x,120,x,195);dot(x,120);text(x,160,"10QW"+(i+1),12,"#111",true);line(x,195,x,365);text(x,386,names[i],12,"#111",true);if(i===1){ct(x,240,"1FV4–1FV6");el("rect",{x:x-10,y:290,width:20,height:48,fill:"none",stroke:"#111"});text(x+30,318,"1FU1–1FU3 31,5 A",12,"#1749cf",true,"start")}else{el("path",{d:"M"+x+" 200 l12 12 l-12 12",fill:"none",stroke:"#111","stroke-width":1.2});text(x+20,245,"1QSG"+(i+1),11,"#111",true,"start")}}});if(sec===2){line(405,120,465,120);breaker(445,120,"СВ",400)}}
+function renderTp(){svg.setAttribute("viewBox","0 0 900 520");const sec=Number(sections.value);frame("ТП-10(6)/0,4 кВ",30,28,840,455,"8 6");const groups=sec===1?[90]:[60,465];groups.forEach((x0,i)=>{const y=190;line(x0,y,x0+345,y);text(x0+170,y-14,(i+1)+" с.ш.",14,"#111",true);text(x0+42,145,"КЛ-10 кВ",13,"#111",true);line(x0+42,y-45,x0+42,y+32);breaker(x0+42,y-20,"QW"+(i+1),630);text(x0+158,145,"Трансформатор",13,"#111",true);line(x0+160,y,x0+160,y+85);el("circle",{cx:x0+160,cy:y+100,r:18,fill:"none",stroke:"#111"});el("circle",{cx:x0+160,cy:y+140,r:18,fill:"none",stroke:"#111"});text(x0+160,y+177,"ТМГ-630/6/0,4",12,"#111",true);line(x0+160,y+160,x0+160,300);line(x0+30,330,x0+315,330);text(x0+170,318,(i+1)+" с.ш. 0,4 кВ",12,"#111",true);for(let j=0;j<4;j++){const x=x0+65+j*70;line(x,330,x,365);dot(x,330);breaker(x,380,"QF"+(j+1),[400,250,160,100][j]);arrow(x,460,true)}});if(sec===2){line(405,330,465,330);breaker(435,330,"СВ",400)}}
+function update(){const kind=equipment.value,nku=kind==="nku";$("sectionsField").classList.toggle("hidden",nku);$("nkuField").classList.toggle("hidden",!nku);$("feedersField").classList.toggle("hidden",nku);const names={tp:"ТП-10(6)/0,4 кВ",rp04:"РП-0,4 кВ",rp10:"РП-10 кВ",nku:"НКУ-ЩУ"};$("previewTitle").textContent=names[kind];$("summary").textContent=nku?"Номинал "+rating.value+" А · "+(Number(rating.value)<100?"счётчик Wh":"ТТ, счётчик Wh и ИКК")+" · QF1 / QF2":names[kind]+" · "+sections.value+" секц. шин · "+feeders.value+" отходящих линий на секцию";$("feedersHelp").textContent=kind==="rp10"?"В образце: ввод, Т-1 и две отходящие ячейки.":"Количество можно настроить отдельно для каждой секции.";if(nku)renderNku();else if(kind==="rp04")renderRp04();else if(kind==="rp10")renderRp10();else renderTp()}
+[equipment,sections,rating,feeders].forEach(x=>x.addEventListener("input",update));update();
+</script>
+</body>
+</html>
